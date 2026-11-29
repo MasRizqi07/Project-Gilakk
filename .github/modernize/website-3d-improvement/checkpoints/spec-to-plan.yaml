@@ -1,0 +1,39 @@
+checkpoint: spec-to-plan
+version: 1
+mappings:
+  - req: REQ-001
+    plan_items: [P1.2, P1.3]
+  - req: REQ-002
+    plan_items: [P1.4]
+  - req: REQ-003
+    plan_items: [P1.2, P1.7]
+  - req: REQ-004
+    plan_items: [P1.2, P1.7]
+  - req: REQ-005
+    plan_items: [P1.7]
+  - req: REQ-006
+    plan_items: [P1.7]
+  - req: REQ-007
+    plan_items: [P1.5]
+  - req: REQ-008
+    plan_items: [P1.5]
+  - req: REQ-009
+    plan_items: [P1.5, P1.8]
+  - req: REQ-010
+    plan_items: [P1.5, P1.8]
+  - req: REQ-011
+    plan_items: [P1.7, P1.8]
+  - req: REQ-012
+    plan_items: [P1.3]
+  - req: REQ-013
+    plan_items: [P1.9]
+  - req: REQ-014
+    plan_items: [P1.1, P1.10]
+  - req: REQ-015
+    plan_items: [P1.10]
+  - req: REQ-016
+    plan_items: [P1.1]
+  - req: REQ-017
+    plan_items: [P1.1]
+  - req: REQ-018
+    plan_items: [P1.4, P1.6]

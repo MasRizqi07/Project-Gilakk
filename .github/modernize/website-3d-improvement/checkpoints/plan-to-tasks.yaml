@@ -1,0 +1,23 @@
+checkpoint: plan-to-tasks
+version: 1
+mappings:
+  - plan_item: P1.1
+    tasks: [T001, T002, T041, T042]
+  - plan_item: P1.2
+    tasks: [T006, T007]
+  - plan_item: P1.3
+    tasks: [T003, T012, T013, T014, T015]
+  - plan_item: P1.4
+    tasks: [T005, T010, T016, T017]
+  - plan_item: P1.5
+    tasks: [T008, T021, T022, T023, T024, T026]
+  - plan_item: P1.6
+    tasks: [T011, T025]
+  - plan_item: P1.7
+    tasks: [T004, T009, T018, T019, T020, T027, T028, T029]
+  - plan_item: P1.8
+    tasks: [T030, T031, T032, T036]
+  - plan_item: P1.9
+    tasks: [T033, T034, T035]
+  - plan_item: P1.10
+    tasks: [T037, T038, T039, T040]

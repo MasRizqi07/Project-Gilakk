@@ -1,0 +1,24 @@
+gate: completeness
+version: 1
+requirements_total: 18
+plan_items_total: 10
+tasks_total: 42
+requirement_coverage:
+  REQ-001: [P1.2, P1.3]
+  REQ-002: [P1.4]
+  REQ-003: [P1.2, P1.7]
+  REQ-004: [P1.2, P1.7]
+  REQ-005: [P1.7]
+  REQ-006: [P1.7]
+  REQ-007: [P1.5]
+  REQ-008: [P1.5]
+  REQ-009: [P1.5, P1.8]
+  REQ-010: [P1.5, P1.8]
+  REQ-011: [P1.7, P1.8]
+  REQ-012: [P1.3]
+  REQ-013: [P1.9]
+  REQ-014: [P1.1, P1.10]
+  REQ-015: [P1.10]
+  REQ-016: [P1.1]
+  REQ-017: [P1.1]
+  REQ-018: [P1.4, P1.6]
