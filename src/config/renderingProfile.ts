@@ -4,6 +4,8 @@ export type RenderingTier = 'low' | 'balanced' | 'high';
 
 export interface RenderingProfile {
   tier: RenderingTier;
+  supportsWebGl: boolean;
+  prefersReducedMotion: boolean;
   dpr: [number, number];
   particleCount: number;
   multisampling: number;
@@ -22,6 +24,8 @@ export function getRenderingProfile(capabilities: BrowserCapabilities): Renderin
   if (!capabilities.supportsWebGl) {
     return {
       tier: 'low',
+      supportsWebGl: false,
+      prefersReducedMotion: capabilities.prefersReducedMotion,
       dpr: [1, 1],
       particleCount: 0,
       multisampling: 0,
@@ -34,34 +38,40 @@ export function getRenderingProfile(capabilities: BrowserCapabilities): Renderin
   if (constrained) {
     return {
       tier: 'low',
+      supportsWebGl: true,
+      prefersReducedMotion: capabilities.prefersReducedMotion,
       dpr: [1, 1.25],
       particleCount: 120,
       multisampling: 0,
       enablePostEffects: false,
       enableBreathingMotion: false,
-      enableCursorMotion: !capabilities.isCoarsePointer,
+      enableCursorMotion: !capabilities.isCoarsePointer && !capabilities.prefersReducedMotion,
     };
   }
 
   if (capabilities.viewportWidth <= 1024) {
     return {
       tier: 'balanced',
+      supportsWebGl: true,
+      prefersReducedMotion: false,
       dpr: [1, 1.5],
       particleCount: 240,
       multisampling: 2,
       enablePostEffects: true,
       enableBreathingMotion: true,
-      enableCursorMotion: true,
+      enableCursorMotion: !capabilities.isCoarsePointer,
     };
   }
 
   return {
     tier: 'high',
+    supportsWebGl: true,
+    prefersReducedMotion: false,
     dpr: [1, 2],
     particleCount: 380,
     multisampling: 4,
     enablePostEffects: true,
     enableBreathingMotion: true,
-    enableCursorMotion: true,
+    enableCursorMotion: !capabilities.isCoarsePointer,
   };
 }

@@ -9,25 +9,28 @@ module.exports = {
     extend: {
       colors: {
         parchment: "#EAE6DF",
+        "parchment-muted": "#C8C2B8",
+        "ink-muted": "#A8A29A",
         void: "#08080A",
         crimson: {
-          DEFAULT: "#FF1A1A",
-          dark: "#8B0000",
-          bright: "#FF3333",
-          glow: "#FF0033",
+          DEFAULT: "#FF2A2A",
+          text: "#FF4747",
+          dark: "#8B1111",
+          bright: "#FF4747",
+          glow: "#FF2A2A",
         },
         obsidian: {
-          900: "#0A0A0C",
-          800: "#121216",
-          700: "#1A1A20",
+          900: "#0D0D11",
+          800: "#111116",
+          700: "#18181F",
         },
       },
       fontFamily: {
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
-        serif: ['Georgia', 'Cambria', '"Times New Roman"', 'serif'],
+        serif: ['var(--font-display)', 'Georgia', 'serif'],
+        sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
     },
   },
   plugins: [],
 };
-

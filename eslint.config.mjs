@@ -6,11 +6,10 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs,
   {
+    // Three.js / R3F frame loops mutate uniforms and object transforms in place by design.
     files: ['src/components/canvas/**/*.{ts,tsx}'],
     rules: {
       'react-hooks/immutability': 'off',
-      'react-hooks/purity': 'off',
-      'react-hooks/refs': 'off',
     },
   },
   globalIgnores(['.next/**', 'node_modules/**', 'coverage/**', 'playwright-report/**', 'test-results/**']),

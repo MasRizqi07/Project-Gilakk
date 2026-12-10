@@ -2,17 +2,23 @@ export const depthParallaxVertexShader = /* glsl */ `
 varying vec2 vUv;
 varying vec3 vPosition;
 uniform float uTime;
-uniform vec2 uMouse;
+uniform float uMotionScale;
+uniform float uDepthEnabled;
+uniform sampler2D uDepthMap;
 
 void main() {
   vUv = uv;
   vPosition = position;
-  
-  // Subtle organic breathing motion on vertices
+
   vec3 pos = position;
-  float wave = sin(uTime * 1.4 + position.y * 2.2) * 0.012;
+  float depthSample = texture2D(uDepthMap, uv).r;
+
+  // Subtle physical Z relief keeps the portrait volumetric when inspected in Orbit mode.
+  pos.z += (depthSample - 0.35) * 0.28 * uDepthEnabled;
+
+  float wave = sin(uTime * 1.35 + position.y * 2.1) * 0.012 * uMotionScale;
   pos.z += wave * (1.0 - uv.y);
-  
+
   gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
 }
 `;
@@ -25,7 +31,8 @@ uniform float uTime;
 uniform float uParallaxStrength;
 uniform float uDappledLight;
 uniform float uScrollProgress;
-uniform vec2 uResolution;
+uniform float uDepthEnabled;
+uniform float uMotionScale;
 
 varying vec2 vUv;
 varying vec3 vPosition;
@@ -59,77 +66,78 @@ float fbm(vec2 p) {
 void main() {
   vec2 uv = vUv;
 
-  // 1. Seamless 4-Edge Vignette Feathering (Softly fades into dark 3D void)
   vec2 centeredUV = uv * 2.0 - 1.0;
   float horizontalFade = 1.0 - smoothstep(0.64, 0.97, abs(centeredUV.x));
   float verticalFade = 1.0 - smoothstep(0.70, 0.98, abs(centeredUV.y));
   float edgeVignette = clamp(horizontalFade * verticalFade, 0.0, 1.0);
-  
-  // Sample depth map
+
   float baseDepth = texture2D(uDepthMap, uv).r;
-  
-  // Pre-sample texture to detect crimson typography for depth extrusion
   vec4 baseSample = texture2D(uTexture, uv);
   float isCrimson = smoothstep(0.16, 0.42, baseSample.r - max(baseSample.g, baseSample.b));
-  
-  // Crimson typography gets raised depth relief
+
   float effectiveDepth = baseDepth + isCrimson * 0.22;
-  
-  // Parallax displacement
-  vec2 parallaxOffset = uMouse * (effectiveDepth - 0.45) * uParallaxStrength;
-  
-  // Chromatic aberration on parallax edges
-  float aberration = length(uMouse) * 0.006;
+  float activeStrength = uParallaxStrength * uDepthEnabled;
+  vec2 parallaxOffset = uMouse * (effectiveDepth - 0.45) * activeStrength;
+
+  float aberration = length(uMouse) * 0.0055 * uDepthEnabled;
   vec2 uvR = clamp(uv + parallaxOffset * (1.0 + aberration), 0.001, 0.999);
   vec2 uvG = clamp(uv + parallaxOffset, 0.001, 0.999);
   vec2 uvB = clamp(uv + parallaxOffset * (1.0 - aberration), 0.001, 0.999);
-  
+
   float r = texture2D(uTexture, uvR).r;
   float g = texture2D(uTexture, uvG).g;
   float b = texture2D(uTexture, uvB).b;
   vec3 color = vec3(r, g, b);
-  
-  // Calculate base luminance
+
   float baseLuminance = dot(color, vec3(0.299, 0.587, 0.114));
 
-  // 2. SMOKED PARCHMENT HIGHLIGHT ROLL-OFF (Fixes blinding white paper, restores cursive ink handwriting)
-  // For non-crimson pixels with high luminance, compress harsh white (1.0) down to warm antique parchment (#BDB5A8)
-  if (isCrimson < 0.25 && baseLuminance > 0.64) {
-    float excess = baseLuminance - 0.64;
-    float rollOff = 0.64 + excess * 0.28; // Max luminance capped around ~0.74
-    vec3 smokedParchmentTone = vec3(0.76, 0.72, 0.65);
-    color = mix(color * (rollOff / max(0.001, baseLuminance)), smokedParchmentTone * rollOff, 0.45);
-  }
-  
-  // 3. Soft-Knee Dappled Light (Gentle highlights that preserve line-art details)
-  float highlightCompression = 1.0 - smoothstep(0.55, 0.88, baseLuminance);
-  vec2 goboCoords = uv * 3.4 + vec2(uTime * 0.06, -uTime * 0.04);
-  float dappledPattern = fbm(goboCoords);
-  float slitLight = smoothstep(0.44, 0.68, dappledPattern);
-  
-  float chestFaceMask = smoothstep(0.85, 0.12, length(uv - vec2(0.5, 0.45)));
-  vec3 lightColor = vec3(1.0, 0.95, 0.90) * 0.38;
-  color += lightColor * slitLight * chestFaceMask * uDappledLight * highlightCompression;
-  
-  // 4. Boost Crimson Saturation & Resonance (DEVIL'S INCARNATE, LINXX, LINXX_AVO stay razor-sharp)
-  if (isCrimson > 0.15) {
-    color.rgb = mix(color.rgb, vec3(color.r * 1.35, color.g * 0.45, color.b * 0.45), isCrimson);
-    color.rgb += vec3(0.55, 0.02, 0.02) * isCrimson * (0.85 + 0.25 * sin(uTime * 2.4));
+  // Compress harsh bright paper into warm smoked parchment and deepen monochrome ink blacks.
+  if (isCrimson < 0.25) {
+    color = mix(color, pow(max(color, vec3(0.0)), vec3(1.16)), 0.65);
+    if (baseLuminance > 0.64) {
+      float excess = baseLuminance - 0.64;
+      float rollOff = 0.64 + excess * 0.24;
+      vec3 smokedParchmentTone = vec3(0.74, 0.70, 0.63);
+      color = mix(color * (rollOff / max(0.001, baseLuminance)), smokedParchmentTone * rollOff, 0.45);
+    }
   }
 
-  // 5. SCROLL-DRIVEN 3D CANVAS DIMMING (Chapters 03 & 04 contrast enhancement)
-  // Smoothly dims background by ~60% as user enters Chapters 03 & 04
-  float scrollDim = mix(1.0, 0.38, smoothstep(0.35, 0.65, uScrollProgress));
+  // Approximate surface normals from depth gradient so pointer light catches edges physically.
+  float texel = 0.006;
+  float dL = texture2D(uDepthMap, clamp(uv - vec2(texel, 0.0), 0.001, 0.999)).r;
+  float dR = texture2D(uDepthMap, clamp(uv + vec2(texel, 0.0), 0.001, 0.999)).r;
+  float dD = texture2D(uDepthMap, clamp(uv - vec2(0.0, texel), 0.001, 0.999)).r;
+  float dU = texture2D(uDepthMap, clamp(uv + vec2(0.0, texel), 0.001, 0.999)).r;
+  vec3 depthNormal = normalize(vec3((dL - dR) * 2.8, (dD - dU) * 2.8, 0.65));
+  vec3 pointerLightDir = normalize(vec3(uMouse.x * 1.15 - centeredUV.x * 0.35, uMouse.y * 1.15 - centeredUV.y * 0.35, 0.85));
+  float rimHighlight = pow(max(0.0, dot(depthNormal, pointerLightDir)), 4.0) * uDepthEnabled;
+  color += vec3(0.32, 0.06, 0.05) * rimHighlight * (1.0 - baseLuminance * 0.65);
+
+  float highlightCompression = 1.0 - smoothstep(0.55, 0.88, baseLuminance);
+  float animTime = uTime * uMotionScale;
+  vec2 goboCoords = uv * 3.4 + vec2(animTime * 0.06, -animTime * 0.04);
+  float dappledPattern = fbm(goboCoords);
+  float slitLight = smoothstep(0.44, 0.68, dappledPattern);
+
+  float chestFaceMask = smoothstep(0.85, 0.12, length(uv - vec2(0.5, 0.45)));
+  vec3 lightColor = vec3(1.0, 0.95, 0.90) * 0.36;
+  color += lightColor * slitLight * chestFaceMask * uDappledLight * highlightCompression;
+
+  if (isCrimson > 0.15) {
+    color.rgb = mix(color.rgb, vec3(color.r * 1.32, color.g * 0.45, color.b * 0.45), isCrimson);
+    float pulse = 0.88 + 0.18 * sin(animTime * 2.2);
+    color.rgb += vec3(0.48, 0.02, 0.02) * isCrimson * pulse;
+  }
+
+  float scrollDim = mix(1.0, 0.36, smoothstep(0.35, 0.65, uScrollProgress));
   color *= scrollDim;
-  
-  // 6. Blend seamlessly into deep void color (#050507)
-  vec3 voidColor = vec3(0.02, 0.02, 0.027);
+
+  vec3 voidColor = vec3(0.031, 0.031, 0.039);
   color = mix(voidColor, color, edgeVignette);
-  
-  // Subtle film grain
-  float grain = (hash(uv * 500.0 + fract(uTime)) - 0.5) * 0.028;
+
+  float grain = (hash(uv * 500.0 + fract(animTime)) - 0.5) * 0.024;
   color += grain * edgeVignette;
-  
+
   gl_FragColor = vec4(color, edgeVignette);
 }
 `;

@@ -1,16 +1,16 @@
 {
   "name": "DEVIL'S INCARNATE // LINXX_AVO",
   "short_name": "LINXX AVO",
-  "description": "Interactive 3D Reverend Insanity experience",
+  "description": "Interactive 3D Reverend Insanity archival web experience",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#08080A",
   "theme_color": "#08080A",
   "icons": [
     {
-      "src": "/assets/noise-texture.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     }
   ]
 }

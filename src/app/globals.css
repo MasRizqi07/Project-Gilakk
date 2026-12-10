@@ -3,46 +3,146 @@
 @tailwind utilities;
 
 :root {
-  --color-void: #08080a;
-  --color-parchment: #eae6df;
-  --color-crimson: #ff1a1a;
+  --font-display: 'Cormorant Garamond', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  --bg-void: #08080a;
+  --surface-obsidian: #111116;
+  --surface-elevated: #18181f;
+  --text-primary: #eae6df;
+  --text-secondary: #c8c2b8;
+  --text-muted: #a8a29a;
+  --accent-seal: #ff2a2a;
+  --accent-seal-text: #ff4747;
+  --border-subtle: rgba(234, 230, 223, 0.14);
+  --border-seal: rgba(255, 71, 71, 0.42);
+  --focus-ring: #ff4747;
+  --radius-sharp: 2px;
+  --radius-control: 6px;
+  --radius-panel: 12px;
 }
 
-* {
-  box-sizing: border-box;
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    background-color: var(--bg-void);
+    color: var(--text-primary);
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.25rem;
+  }
+
+  body {
+    background-color: var(--bg-void);
+    color: var(--text-primary);
+    overflow-x: clip;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  /* Restore pointer affordance after Tailwind preflight resets button cursor to default. */
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  label:has(> input[type='checkbox'], > input[type='radio']),
+  [role='button'],
+  [role='link'],
+  [role='tab'],
+  [role='menuitem'],
+  [role='option'],
+  [role='switch'],
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='submit'],
+  input[type='button'] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
 }
 
-html,
-body {
-  background-color: #08080a;
-  color: #eae6df;
-  overflow-x: hidden;
-  margin: 0;
-  padding: 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+.skip-link {
+  position: fixed;
+  top: -120px;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-control);
+  background: var(--text-primary);
+  color: var(--bg-void);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 150ms ease-out;
 }
 
-/* Custom Selection */
+.skip-link:focus {
+  top: 1rem;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Reserve bottom space on phones so the compact bottom chapter bar never covers final controls. */
+@media (max-width: 767px) {
+  body {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 ::selection {
-  background-color: #ff1a1a;
-  color: #08080a;
+  background-color: var(--accent-seal);
+  color: var(--bg-void);
 }
 
-/* Minimalist Dark Crimson Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #08080a;
+  background: var(--bg-void);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2a1111;
+  background: #331616;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #ff1a1a;
+  background: var(--accent-seal);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,4 +1,7 @@
-import { defineConfig, devices } from '@playwright/test';
+import fs from 'node:fs';
+import { chromium, defineConfig, devices } from '@playwright/test';
+
+const browserChannel = fs.existsSync(chromium.executablePath()) ? undefined : 'chrome';
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -8,20 +11,21 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:3000',
+    channel: browserChannel,
     trace: 'retain-on-failure',
   },
   projects: [
     {
       name: 'desktop-chromium',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+      use: { ...devices['Desktop Chrome'], channel: browserChannel, viewport: { width: 1440, height: 900 } },
     },
     {
       name: 'mobile-chromium',
-      use: { ...devices['Pixel 5'] },
+      use: { ...devices['Pixel 5'], channel: browserChannel },
     },
   ],
   webServer: {
-    command: 'npm run dev',
+    command: 'npx next start -H 127.0.0.1 -p 3000',
     url: 'http://127.0.0.1:3000',
     reuseExistingServer: true,
     timeout: 120_000,

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
@@ -9,99 +9,99 @@ import { KineticTypography3D } from './KineticTypography3D';
 import { CrimsonParticles } from './CrimsonParticles';
 import { useExperienceStore } from '@/store/useExperienceStore';
 
-function ManuscriptBackground() {
+function ManuscriptBackground({ motionActive }: { motionActive: boolean }) {
   const meshRef = useRef<THREE.Mesh>(null);
+  const geometryRef = useRef<THREE.PlaneGeometry>(null);
+  const materialRef = useRef<THREE.MeshStandardMaterial>(null);
   const texture = useTexture('/assets/manuscript-bg.jpg');
 
+  useEffect(() => {
+    const geometry = geometryRef.current;
+    const material = materialRef.current;
+    return () => {
+      geometry?.dispose();
+      material?.dispose();
+    };
+  }, []);
+
   useFrame((state, delta) => {
-    if (!meshRef.current) return;
-    const { targetMouse } = useExperienceStore.getState();
+    if (!meshRef.current || !motionActive) return;
+    const { targetMouse, cameraMode } = useExperienceStore.getState();
+    const step = Math.min(delta, 0.05);
 
-    // Deep background shifts very slowly with subtle parallax
-    meshRef.current.position.x = THREE.MathUtils.lerp(
-      meshRef.current.position.x,
-      targetMouse.x * -0.12,
-      delta * 2.0
-    );
-    meshRef.current.position.y = THREE.MathUtils.lerp(
-      meshRef.current.position.y,
-      targetMouse.y * -0.08,
-      delta * 2.0
-    );
+    const targetX = cameraMode === 'parallax' ? targetMouse.x * -0.12 : 0;
+    const targetY = cameraMode === 'parallax' ? targetMouse.y * -0.08 : 0;
 
-    // Subtle gentle wave distortion
-    const time = state.clock.getElapsedTime();
-    meshRef.current.rotation.z = Math.sin(time * 0.25) * 0.004;
+    meshRef.current.position.x = THREE.MathUtils.lerp(meshRef.current.position.x, targetX, step * 2.0);
+    meshRef.current.position.y = THREE.MathUtils.lerp(meshRef.current.position.y, targetY, step * 2.0);
+    meshRef.current.rotation.z = Math.sin(state.clock.getElapsedTime() * 0.25) * 0.004;
   });
 
   return (
     <mesh ref={meshRef} position={[0, 0, -4.5]} scale={[16.0, 9.6, 1]}>
-      <planeGeometry args={[1, 1, 32, 32]} />
+      <planeGeometry ref={geometryRef} args={[1, 1, 24, 24]} />
       <meshStandardMaterial
+        ref={materialRef}
         map={texture}
         roughness={0.92}
         metalness={0.02}
-        color="#8E8A82"
+        color="#827D75"
       />
     </mesh>
   );
 }
 
-function CursorPointLight() {
+function CursorPointLight({ motionActive }: { motionActive: boolean }) {
   const lightRef = useRef<THREE.PointLight>(null);
 
   useFrame((_, delta) => {
     if (!lightRef.current) return;
-    const { targetMouse } = useExperienceStore.getState();
+    const { targetMouse, audioEnergy } = useExperienceStore.getState();
+    const step = Math.min(delta, 0.05);
 
-    // Smoothly track mouse coordinates in 3D space
-    lightRef.current.position.x = THREE.MathUtils.lerp(
-      lightRef.current.position.x,
-      targetMouse.x * 2.8,
-      delta * 6.0
-    );
-    lightRef.current.position.y = THREE.MathUtils.lerp(
-      lightRef.current.position.y,
-      targetMouse.y * 2.2,
-      delta * 6.0
-    );
+    const targetX = motionActive ? targetMouse.x * 2.8 : 0;
+    const targetY = motionActive ? targetMouse.y * 2.2 : 0;
+
+    lightRef.current.position.x = THREE.MathUtils.lerp(lightRef.current.position.x, targetX, step * 6.0);
+    lightRef.current.position.y = THREE.MathUtils.lerp(lightRef.current.position.y, targetY, step * 6.0);
+    lightRef.current.intensity = 7.2 + (motionActive ? audioEnergy * 2.4 : 0);
   });
 
   return (
     <pointLight
       ref={lightRef}
-      position={[0, 0, 1.2]}
+      position={[0, 0, 1.3]}
       color="#FF3333"
-      intensity={7.5}
-      distance={5.2}
+      intensity={7.2}
+      distance={5.6}
       decay={2.0}
     />
   );
 }
 
-export function HeroStage3D({ particleCount = 380 }: { particleCount?: number }) {
+export function HeroStage3D({
+  particleCount = 380,
+  motionActive = true,
+}: {
+  particleCount?: number;
+  motionActive?: boolean;
+}) {
   return (
     <group>
-      {/* Dynamic Lighting Setup */}
-      <ambientLight intensity={0.42} />
-      <directionalLight position={[2, 3, 4]} intensity={0.75} color="#FFF8F0" />
-      <CursorPointLight />
+      <ambientLight intensity={0.44} />
+      <directionalLight position={[2, 3, 4]} intensity={0.78} color="#FFF8F0" />
+      <directionalLight position={[-3, -1, 2]} intensity={0.28} color="#FF4747" />
+      <CursorPointLight motionActive={motionActive} />
 
-      {/* Layer 1: Widescreen Manuscript Background (Z = -4.5) */}
-      <ManuscriptBackground />
-
-      {/* Layer 2: 3D Sacred Gu Array Rings & Flank Pillars (Z = -2.2) */}
-      <KineticTypography3D />
-
-      {/* Atmospheric Crimson Ember/Ink Particles (Volume Z = -3 to 2) */}
-      <CrimsonParticles count={particleCount} />
-
-      {/* Layer 3: 2.5D Volumetric Character Depth Mesh (Z = 0) with Seamless 4-Edge Vignette */}
+      <ManuscriptBackground motionActive={motionActive} />
+      <KineticTypography3D motionActive={motionActive} />
+      <CrimsonParticles count={particleCount} motionActive={motionActive} />
       <CharacterDepthMesh
         texturePath="/assets/character-hero.jpg"
         depthPath="/assets/character-depth.png"
         position={[0, -0.05, 0]}
         scale={[3.6, 3.6, 1]}
+        motionActive={motionActive}
       />
     </group>
   );

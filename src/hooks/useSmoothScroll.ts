@@ -11,9 +11,12 @@ gsap.registerPlugin(ScrollTrigger);
 export function useSmoothScroll() {
   const lenisRef = useRef<Lenis | null>(null);
   const setScroll = useExperienceStore((state) => state.setScroll);
+  const motionPaused = useExperienceStore((state) => state.motionPaused);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion || motionPaused) {
       const handleNativeScroll = () => {
         const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
         setScroll(maxScroll > 0 ? window.scrollY / maxScroll : 0, 0);
@@ -23,23 +26,20 @@ export function useSmoothScroll() {
       return () => window.removeEventListener('scroll', handleNativeScroll);
     }
 
-    // Initialize Lenis with smooth momentum settings
     const lenis = new Lenis({
-      duration: 1.4,
+      duration: 1.25,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       wheelMultiplier: 1.0,
-      touchMultiplier: 1.5,
+      touchMultiplier: 1.35,
     });
     lenisRef.current = lenis;
 
-    // Connect Lenis to GSAP ScrollTrigger
     lenis.on('scroll', (e: { progress: number; velocity: number }) => {
       ScrollTrigger.update();
       setScroll(e.progress, e.velocity);
     });
 
-    // Run GSAP ticker on Lenis RAF
     const updateTicker = (time: number) => {
       lenis.raf(time * 1000);
     };
@@ -50,9 +50,9 @@ export function useSmoothScroll() {
     return () => {
       gsap.ticker.remove(updateTicker);
       lenis.destroy();
+      lenisRef.current = null;
     };
-  }, [setScroll]);
+  }, [setScroll, motionPaused]);
 
   return lenisRef;
 }
-
